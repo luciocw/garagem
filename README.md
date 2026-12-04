@@ -1,30 +1,106 @@
 # Garagem
 
-App (PWA) para acompanhar a manutenção do carro: pendências, desgaste de cada item, custos, combustível e contas (IPVA, seguro).
+Um app simples para fazer o controle básico de um carro: o que está vencendo, quanto ele custa e o que levar na próxima revisão.
 
-**Os dados ficam só no aparelho** (IndexedDB do navegador). Nada é enviado para servidor nenhum e este repositório não guarda nenhum dado pessoal — só o código.
+Funciona no celular como um app instalado, inclusive sem internet. **Os dados ficam só no aparelho.**
 
-## Usar no celular
+<p align="center"><img src="docs/tela.png" width="320" alt="Tela principal do app com pendências, atalhos e barras de desgaste"></p>
 
-1. Abra https://luciocw.github.io/garagem/ no Safari (iPhone) ou Chrome (Android).
-2. Adicione à tela de início (Safari: Compartilhar → Adicionar à Tela de Início; Chrome: menu → Instalar app).
-3. Para trazer dados de outro aparelho, use **Importar backup** no fim da tela.
+> A imagem usa dados de exemplo.
 
-Funciona offline depois da primeira abertura.
+## O que ele faz
 
-## Backup
+- **Pendências no topo:** itens de manutenção vencidos ou perto de vencer, contas a pagar, anotações para a revisão e um lembrete quando o último backup está velho.
+- **Registro rápido:** quatro atalhos para anotar a quilometragem, um abastecimento, um serviço feito (com quanto custou) ou uma observação para o mecânico.
+- **Desgaste:** uma barra por item mostrando quanto do intervalo de troca já foi usado, do mais gasto para o menos gasto.
+- **Custos:** quanto o carro custou nos últimos 12 meses (manutenção + combustível) e o custo por km.
+- **Combustível:** consumo em km/l e preço por litro a partir dos tanques cheios registrados.
+- **Contas:** IPVA, licenciamento, seguro ou o que mais precisar, com vencimento e status.
+- **Backup:** exporta e importa todos os dados num arquivo JSON.
 
-Como tudo fica no aparelho, faça **Exportar backup** de vez em quando e guarde o arquivo (Drive, iCloud, e-mail). O app lembra quando o último backup tem mais de 30 dias. Arquivos `garagem-backup-*.json` estão no `.gitignore` para nunca irem parar no repositório.
+## Privacidade
+
+Não existe servidor nem conta. Tudo é gravado no armazenamento do navegador (IndexedDB) do próprio aparelho, e este repositório só tem o código.
+
+Os arquivos de backup (`garagem-backup-*.json`) estão no `.gitignore` para não serem enviados ao repositório nem por engano.
+
+## Como usar
+
+### Instalar no celular
+
+1. Abra **https://luciocw.github.io/garagem/**.
+2. Adicione à tela de início:
+   - **iPhone (Safari):** Compartilhar → Adicionar à Tela de Início.
+   - **Android (Chrome):** menu ⋮ → Instalar app.
+3. Abra pelo ícone. A partir daí funciona mesmo sem internet.
+
+> No iPhone, instale pela tela de início. Sites abertos só no Safari podem ter os dados apagados pelo sistema depois de alguns dias sem uso. Apps instalados não.
+
+### Primeiros registros
+
+1. Toque em **Km** e anote a quilometragem do painel.
+2. Em **Desgaste**, toque nos itens "sem histórico" e registre a última troca de cada um (data e km, se souber).
+3. Em **Contas**, adicione IPVA, seguro e o que mais quiser acompanhar.
+
+Com duas leituras de km separadas por pelo menos 30 dias, o app calcula sua média por mês e passa a prever a data das trocas por km.
+
+### Backup
+
+Em **Seus dados**, use **Exportar backup** e guarde o arquivo no Drive, no iCloud ou num e-mail para você mesmo. Para trocar de celular ou recuperar os dados, use **Importar backup**. Importar substitui tudo o que está no aparelho.
+
+O app avisa quando o último backup tem mais de 30 dias.
+
+## Como os prazos são calculados
+
+- Cada item vence pelo que vier primeiro: a quilometragem ou o tempo desde a última troca.
+- Vira pendência quando vence ou faltam até **1.500 km** ou **45 dias**.
+- A data prevista dos itens por km usa a média de km por mês, calculada a partir das quilometragens registradas.
+- Os intervalos vêm do plano de manutenção Toyota para o RAV4 2.0 CVT (revisão a cada 10 mil km ou 12 meses). Pneus (45 mil km ou 5 anos) e bateria (3 anos) são referências gerais.
+
+| Item | Intervalo |
+|---|---|
+| Óleo e filtro de óleo | 10 mil km ou 12 meses |
+| Filtro de ar do motor | 20 mil km ou 24 meses |
+| Filtro de cabine, rodízio, pastilhas | inspeção a cada 10 mil km ou 12 meses |
+| Fluido de freio | 40 mil km ou 48 meses |
+| Fluido do câmbio CVT | 80 mil km ou 48 meses (uso severo) |
+| Velas de ignição | 100 mil km |
+| Líquido de arrefecimento | primeira troca aos 160 mil km |
+| Pneus | 45 mil km ou 5 anos |
+| Bateria | 3 anos |
+
+Para usar com outro carro, ajuste a lista em [`src/catalogo.ts`](src/catalogo.ts).
+
+## Por dentro
+
+| | |
+|---|---|
+| Interface | React 19 + TypeScript (strict) |
+| Build | Vite |
+| Dados | IndexedDB via `idb-keyval`, lidos e gravados com React Query |
+| Offline / instalação | `vite-plugin-pwa` (service worker + manifest) |
+| Testes | Vitest |
+| Publicação | GitHub Pages, via GitHub Actions |
+
+```
+src/
+  App.tsx            tela principal
+  componentes/       blocos da tela (pendências, registrar, desgaste, custos…)
+  calculos.ts        prazos, pendências, custos e consumo (funções puras)
+  catalogo.ts        itens de manutenção e intervalos
+  validacao.ts       leitura segura do backup e dos dados salvos
+  armazenamento.ts   leitura e gravação no IndexedDB
+  backup.ts          exportar e importar o arquivo JSON
+  dados.ts           hooks do React Query
+```
 
 ## Desenvolvimento
 
 ```bash
 npm install
-npm run dev      # servidor local
-npm test         # testes dos cálculos e da leitura de backup
-npm run build    # gera dist/
+npm run dev     # servidor local em http://localhost:5173/garagem/
+npm test        # testes dos cálculos e da leitura do backup
+npm run build   # gera a pasta dist/
 ```
 
-React + TypeScript + Vite, React Query para ler/gravar os dados, `idb-keyval` para o IndexedDB e `vite-plugin-pwa` para o modo offline. O deploy no GitHub Pages roda a cada push na `main` (`.github/workflows/deploy.yml`).
-
-Os intervalos de manutenção seguem o plano Toyota do RAV4 2.0 CVT (revisão a cada 10 mil km ou 12 meses) e ficam em `src/catalogo.ts`.
+Cada push na `main` roda os testes, gera o build e publica no GitHub Pages ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). Na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**.
