@@ -2,6 +2,7 @@ import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { novoId } from '../catalogo';
 import { hojeIso } from '../datas';
 import { campoNumero, campoTexto } from '../formulario';
+import { registrarServico } from '../registros';
 import type { Garagem, Servico } from '../types';
 
 export type Formulario = 'km' | 'tanque' | 'servico' | 'nota';
@@ -61,19 +62,11 @@ export const Registrar = ({ aberto, servicoInicial, servicos, erro, onSalvar, on
   });
 
   const salvarServico = enviar((d) => {
-    const id = campoTexto(d, 'item');
+    const itemId = campoTexto(d, 'item');
     const data = campoTexto(d, 'data');
-    const km = campoNumero(d, 'km');
-    const valor = campoNumero(d, 'valor');
-    const obs = campoTexto(d, 'obs');
-    const servico = servicos.find((s) => s.id === id);
-    if (!servico || !data) return null;
-    return (g) => ({
-      ...g,
-      servicos: g.servicos.map((s) => (s.id === id ? { ...s, ultimaData: data, ultimoKm: km, obs: obs || s.obs } : s)),
-      historico: [...g.historico, { id: novoId(), itemId: id, item: servico.item, data, km, valor, obs }],
-      odometro: km !== null ? [...g.odometro, { id: novoId(), data, km }] : g.odometro,
-    });
+    if (!servicos.some((s) => s.id === itemId) || !data) return null;
+    const registro = { itemId, data, km: campoNumero(d, 'km'), valor: campoNumero(d, 'valor'), obs: campoTexto(d, 'obs') };
+    return (g) => registrarServico(g, registro);
   });
 
   const salvarNota = enviar((d) => {

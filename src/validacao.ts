@@ -24,13 +24,19 @@ const numero = (r: Registro, k: string): number | null => {
 
 const booleano = (r: Registro, k: string): boolean => r[k] === true;
 
-const lista = <T>(v: unknown, ler: (r: Registro) => T | null): T[] | null => {
-  if (!Array.isArray(v)) return null;
+/**
+ * Modo estrito: qualquer registro inválido recusa a lista inteira (usado ao importar um backup).
+ * Modo tolerante: descarta só os registros inválidos e mantém o resto (usado ao abrir os dados do aparelho).
+ */
+const lista = <T>(v: unknown, ler: (r: Registro) => T | null, tolerante: boolean): T[] | null => {
+  if (!Array.isArray(v)) return tolerante && v === undefined ? [] : null;
   const saida: T[] = [];
   for (const item of v) {
-    if (!isRegistro(item)) return null;
-    const lido = ler(item);
-    if (lido === null) return null;
+    const lido = isRegistro(item) ? ler(item) : null;
+    if (lido === null) {
+      if (tolerante) continue;
+      return null;
+    }
     saida.push(lido);
   }
   return saida;
@@ -109,15 +115,20 @@ const lerRegistro = (r: Registro): RegistroServico | null => {
   };
 };
 
+export interface OpcoesLeitura {
+  /** Descarta só os registros inválidos em vez de recusar tudo. */
+  tolerante?: boolean;
+}
+
 /** Lê um backup (ou o que está salvo no aparelho) e devolve null se não tiver o formato esperado. */
-export const lerGaragem = (v: unknown): Garagem | null => {
+export const lerGaragem = (v: unknown, { tolerante = false }: OpcoesLeitura = {}): Garagem | null => {
   if (!isRegistro(v) || v['versao'] !== 1) return null;
-  const servicos = lista(v['servicos'], lerServico);
-  const odometro = lista(v['odometro'], lerLeitura);
-  const abastecimentos = lista(v['abastecimentos'], lerAbastecimento);
-  const contas = lista(v['contas'], lerConta);
-  const anotacoes = lista(v['anotacoes'], lerAnotacao);
-  const historico = lista(v['historico'], lerRegistro);
+  const servicos = lista(v['servicos'], lerServico, tolerante);
+  const odometro = lista(v['odometro'], lerLeitura, tolerante);
+  const abastecimentos = lista(v['abastecimentos'], lerAbastecimento, tolerante);
+  const contas = lista(v['contas'], lerConta, tolerante);
+  const anotacoes = lista(v['anotacoes'], lerAnotacao, tolerante);
+  const historico = lista(v['historico'], lerRegistro, tolerante);
   if (!servicos || !odometro || !abastecimentos || !contas || !anotacoes || !historico) return null;
   const backup = texto(v, 'ultimoBackup');
   return {
