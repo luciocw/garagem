@@ -1,4 +1,6 @@
 """Gera os ícones PNG do app (rodar uma vez: python3 scripts/icones.py)."""
+import math
+
 from PIL import Image, ImageDraw
 
 VERDE = (31, 77, 53)
@@ -17,7 +19,6 @@ def icone(tamanho, margem_segura=False):
     # arco do velocímetro
     d.arc([cx - r, cy - r, cx + r, cy + r], start=150, end=390, fill=CLARO, width=largura)
     # ponteiro
-    import math
     ang = math.radians(-35)
     px, py = cx + r * 0.72 * math.cos(ang), cy + r * 0.72 * math.sin(ang)
     d.line([cx, cy, px, py], fill=LARANJA, width=largura)

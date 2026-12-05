@@ -88,6 +88,8 @@ const lerConta = (r: Registro): Conta | null => {
     valor: numero(r, 'valor'),
     pago: booleano(r, 'pago'),
     obs: textoOuVazio(r, 'obs'),
+    repete: booleano(r, 'repete'),
+    origem: texto(r, 'origem'),
   };
 };
 

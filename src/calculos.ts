@@ -1,4 +1,4 @@
-import { DIA_MS, diasEntre, isoParaMs, msParaIso, somaMeses } from './datas';
+import { DIA_MS, dataLocalDe, diasEntre, isoParaMs, msParaIso, somaMeses } from './datas';
 import type { Abastecimento, Garagem, Pendencia, SituacaoServico } from './types';
 
 export const LIMITE_KM = 1500;
@@ -126,6 +126,8 @@ export const pendencias = (g: Garagem, sit: SituacaoServico[], hoje: string): Pe
   for (const c of g.contas) {
     if (c.pago) continue;
     const st = statusConta(c.vencimento, c.pago, hoje);
+    // Conta com data só vira pendência perto do vencimento (como os itens de manutenção).
+    if (st.dias !== null && st.dias > LIMITE_DIAS) continue;
     lista.push({ tipo: 'conta', id: `conta-${c.id}`, ref: c.id, titulo: `Pagar: ${c.item}`, detalhe: st.texto, peso: st.dias !== null && st.dias < 0 ? 0 : 2 });
   }
   for (const n of g.anotacoes) {
@@ -133,14 +135,14 @@ export const pendencias = (g: Garagem, sit: SituacaoServico[], hoje: string): Pe
     lista.push({ tipo: 'nota', id: `nota-${n.id}`, ref: n.id, titulo: `Revisão: ${n.texto}`, detalhe: n.data, peso: 3 });
   }
   const temDados = g.historico.length + g.odometro.length + g.contas.length + g.anotacoes.length > 0;
-  const semBackup = g.ultimoBackup === null || diasEntre(g.ultimoBackup.slice(0, 10), hoje) > DIAS_SEM_BACKUP;
+  const semBackup = g.ultimoBackup === null || diasEntre(dataLocalDe(g.ultimoBackup), hoje) > DIAS_SEM_BACKUP;
   if (temDados && semBackup) {
     lista.push({
       tipo: 'backup',
       id: 'backup',
       ref: 'backup',
       titulo: 'Fazer backup dos dados',
-      detalhe: g.ultimoBackup === null ? 'Nenhum backup ainda' : `Último em ${g.ultimoBackup.slice(0, 10)}`,
+      detalhe: g.ultimoBackup === null ? 'Nenhum backup ainda' : `Último em ${dataLocalDe(g.ultimoBackup)}`,
       peso: 4,
     });
   }
@@ -154,19 +156,34 @@ export interface Custos {
   custoKm: number | null;
 }
 
+/**
+ * Km rodados desde uma data: da última leitura antes dela (ou da primeira dentro do período)
+ * até a maior quilometragem registrada no período.
+ */
+export const kmRodadosDesde = (g: Garagem, desde: string): number | null => {
+  const desdeMs = isoParaMs(desde);
+  const p = pontos(g);
+  const dentro = p.filter((x) => x.t >= desdeMs);
+  const antes = p.filter((x) => x.t < desdeMs).at(-1);
+  const inicio = antes ?? dentro[0];
+  if (!inicio || dentro.length === 0) return null;
+  const rodado = Math.max(...dentro.map((x) => x.km)) - inicio.km;
+  return rodado > 0 ? rodado : null;
+};
+
 export const custos12Meses = (g: Garagem, hoje: string): Custos => {
   const desde = msParaIso(isoParaMs(hoje) - 365 * DIA_MS);
   const noPeriodo = (data: string): boolean => data >= desde;
   const manutencao = g.historico.filter((r) => noPeriodo(r.data)).reduce((t, r) => t + (r.valor ?? 0), 0);
   const combustivel = g.abastecimentos.filter((r) => noPeriodo(r.data)).reduce((t, r) => t + r.valor, 0);
   const total = manutencao + combustivel;
-  const porMes = kmPorMes(g);
+  const rodado = kmRodadosDesde(g, desde);
   const r2 = (v: number): number => Math.round(v * 100) / 100;
   return {
     total: r2(total),
     manutencao: r2(manutencao),
     combustivel: r2(combustivel),
-    custoKm: porMes !== null && total > 0 ? r2(total / (porMes * 12)) : null,
+    custoKm: rodado !== null && total > 0 ? r2(total / rodado) : null,
   };
 };
 
@@ -182,7 +199,8 @@ export const consumoPorAbastecimento = (g: Garagem): Consumo[] => {
   const lista = ordenarPorKm(g.abastecimentos);
   return lista.map((r, i) => {
     const anterior = lista[i - 1];
-    const kmL = anterior && r.litros > 0 ? Math.round(((r.km - anterior.km) / r.litros) * 10) / 10 : null;
+    const rodado = anterior ? r.km - anterior.km : 0;
+    const kmL = rodado > 0 && r.litros > 0 ? Math.round((rodado / r.litros) * 10) / 10 : null;
     const precoLitro = r.litros > 0 && r.valor > 0 ? Math.round((r.valor / r.litros) * 100) / 100 : null;
     return { id: r.id, kmL, precoLitro };
   });

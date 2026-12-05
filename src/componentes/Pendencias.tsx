@@ -8,6 +8,7 @@ interface Props {
   kmMes: number | null;
   proxima: ProximaTroca | null;
   itens: Pendencia[];
+  hoje: string;
   erro: boolean;
   onResolver: (p: Pendencia) => void;
   onRegistrarTroca: (servicoId: string) => void;
@@ -16,14 +17,14 @@ interface Props {
 
 const detalhe = (p: Pendencia): string => (p.tipo === 'nota' ? `Anotado em ${fmtData(p.detalhe)}` : p.detalhe);
 
-export const Pendencias = ({ veiculo, km, kmMes, proxima, itens, erro, onResolver, onRegistrarTroca, onBackup }: Props) => (
+export const Pendencias = ({ veiculo, km, kmMes, proxima, itens, hoje, erro, onResolver, onRegistrarTroca, onBackup }: Props) => (
   <section className="hero" id="pendencias">
     <div className="hero-topo">
       <span>
         {veiculo} · {fmtKm(km)}
         {kmMes !== null ? ` · ${fmtInt(kmMes)} km/mês` : ''}
       </span>
-      <span>{fmtHojeCurto()}</span>
+      <span>{fmtHojeCurto(new Date(`${hoje}T12:00:00`))}</span>
     </div>
     <h1 className="hero-titulo">
       {itens.length} {itens.length === 1 ? 'pendência' : 'pendências'}

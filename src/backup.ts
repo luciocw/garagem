@@ -18,14 +18,17 @@ export const baixarJson = (conteudo: unknown, nomeArquivo: string): void => {
 
 export const baixarBackup = (g: Garagem): void => baixarJson(g, nomeArquivoBackup());
 
-export const compartilharBackup = async (g: Garagem): Promise<boolean> => {
+export type ResultadoCompartilhar = 'compartilhado' | 'cancelado' | 'indisponivel';
+
+/** Abre a folha de compartilhar do celular. Distingue "a pessoa cancelou" de "o aparelho não permite". */
+export const compartilharBackup = async (g: Garagem): Promise<ResultadoCompartilhar> => {
   const arquivo = new File([JSON.stringify(g, null, 2)], nomeArquivoBackup(), { type: 'application/json' });
-  if (!navigator.canShare?.({ files: [arquivo] })) return false;
+  if (!navigator.canShare?.({ files: [arquivo] })) return 'indisponivel';
   try {
     await navigator.share({ files: [arquivo], title: 'Backup da Garagem' });
-    return true;
-  } catch {
-    return false;
+    return 'compartilhado';
+  } catch (erro) {
+    return erro instanceof DOMException && erro.name === 'AbortError' ? 'cancelado' : 'indisponivel';
   }
 };
 

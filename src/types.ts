@@ -31,6 +31,10 @@ export interface Conta {
   valor: number | null;
   pago: boolean;
   obs: string;
+  /** Quando paga, cria a conta do ano seguinte (IPVA, licenciamento, seguro…). */
+  repete: boolean;
+  /** Id da conta que gerou esta (quando veio de uma conta que se repete). */
+  origem: string | null;
 }
 
 export interface Anotacao {

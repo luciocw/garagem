@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { carregarGaragem, salvarGaragem } from './armazenamento';
+import { criarFila } from './fila';
 import type { Garagem } from './types';
 
 const CHAVE_GARAGEM: readonly ['garagem'] = ['garagem'];
@@ -7,6 +8,9 @@ const CHAVE_GARAGEM: readonly ['garagem'] = ['garagem'];
 export const useGaragem = (): Garagem => useSuspenseQuery({ queryKey: CHAVE_GARAGEM, queryFn: carregarGaragem }).data;
 
 type Alteracao = (atual: Garagem) => Garagem;
+
+/** Um salvamento por vez: cada alteração parte do resultado da anterior (toques rápidos não se perdem). */
+const naFila = criarFila();
 
 export interface Salvar {
   salvar: (alteracao: Alteracao) => Promise<boolean>;
@@ -26,7 +30,7 @@ export const useSalvar = (): Salvar => {
 
   const salvar = async (alteracao: Alteracao): Promise<boolean> => {
     try {
-      await mutacao.mutateAsync(alteracao);
+      await naFila(() => mutacao.mutateAsync(alteracao));
       return true;
     } catch {
       return false;

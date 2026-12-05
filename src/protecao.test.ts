@@ -8,6 +8,8 @@ import type { Garagem } from './types';
 const banco = new Map<string, unknown>();
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => banco.get(k),
+  keys: async () => [...banco.keys()],
+  del: async (k: string) => void banco.delete(k),
   set: async (k: string, v: unknown) => void banco.set(k, v),
 }));
 

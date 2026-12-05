@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { consumoPorAbastecimento, custos12Meses, kmAtual, kmPorMes, pendencias, proximaTroca, resumoCombustivel, situacoes } from './calculos';
 import { hojeIso } from './datas';
 import { useGaragem, useSalvar } from './dados';
@@ -10,6 +10,8 @@ import { Desgaste } from './componentes/Desgaste';
 import { IconeKm, IconeNota, IconeServico, IconeTanque } from './componentes/Icones';
 import { Pendencias } from './componentes/Pendencias';
 import { Registrar, type Formulario } from './componentes/Registrar';
+import { Registros } from './componentes/Registros';
+import { marcarAnotacao, pagarConta, type Edicao } from './registros';
 import type { Pendencia } from './types';
 
 const ATALHOS: { id: Formulario; rotulo: string; Icone: () => React.JSX.Element }[] = [
@@ -19,34 +21,53 @@ const ATALHOS: { id: Formulario; rotulo: string; Icone: () => React.JSX.Element 
   { id: 'nota', rotulo: 'Nota', Icone: IconeNota },
 ];
 
+/** A data de hoje, atualizada quando o app volta à tela ou vira o dia com ele aberto. */
+const useHoje = (): string => {
+  const [hoje, setHoje] = useState(hojeIso);
+  useEffect(() => {
+    const atualizar = () => setHoje(hojeIso());
+    const relogio = window.setInterval(atualizar, 60_000);
+    document.addEventListener('visibilitychange', atualizar);
+    return () => {
+      window.clearInterval(relogio);
+      document.removeEventListener('visibilitychange', atualizar);
+    };
+  }, []);
+  return hoje;
+};
+
 export const App = () => {
   const garagem = useGaragem();
   const { salvar, erro } = useSalvar();
   const [aberto, setAberto] = useState<Formulario | null>(null);
   const [servicoInicial, setServicoInicial] = useState<string | null>(null);
+  const [edicao, setEdicao] = useState<Edicao | null>(null);
 
-  const hoje = hojeIso();
+  const hoje = useHoje();
   const sit = situacoes(garagem, hoje);
   const servicosOrdenados = [...garagem.servicos].sort((a, b) => a.ordem - b.ordem);
 
   const abrir = (form: Formulario, servico: string | null = null) => {
     setServicoInicial(servico);
-    setAberto((atual) => (atual === form && servico === null ? null : form));
+    setEdicao(null);
+    setAberto((atual) => (atual === form && servico === null && edicao === null ? null : form));
+  };
+
+  const corrigir = (e: Edicao) => {
+    setServicoInicial(null);
+    setEdicao(e);
+    setAberto(e.tipo);
   };
 
   const fechar = () => {
     setAberto(null);
     setServicoInicial(null);
+    setEdicao(null);
   };
 
   const resolver = (p: Pendencia) => {
-    if (p.tipo === 'conta') {
-      void salvar((g) => ({ ...g, contas: g.contas.map((c) => (c.id === p.ref ? { ...c, pago: true } : c)) }));
-      return;
-    }
-    if (p.tipo === 'nota') {
-      void salvar((g) => ({ ...g, anotacoes: g.anotacoes.map((n) => (n.id === p.ref ? { ...n, resolvido: true } : n)) }));
-    }
+    if (p.tipo === 'conta') void salvar((g) => pagarConta(g, p.ref));
+    if (p.tipo === 'nota') void salvar((g) => marcarAnotacao(g, p.ref, true));
   };
 
   const irParaBackup = () => document.getElementById('backup')?.scrollIntoView({ behavior: 'smooth' });
@@ -59,6 +80,7 @@ export const App = () => {
         kmMes={kmPorMes(garagem)}
         proxima={proximaTroca(garagem, sit)}
         itens={pendencias(garagem, sit, hoje)}
+        hoje={hoje}
         erro={erro && aberto === null}
         onResolver={resolver}
         onRegistrarTroca={(id) => abrir('servico', id)}
@@ -78,6 +100,8 @@ export const App = () => {
         <Registrar
           aberto={aberto}
           servicoInicial={servicoInicial}
+          edicao={edicao}
+          garagem={garagem}
           servicos={servicosOrdenados}
           erro={erro}
           onSalvar={salvar}
@@ -98,6 +122,8 @@ export const App = () => {
           <Contas contas={garagem.contas} hoje={hoje} onSalvar={salvar} />
         </div>
       </div>
+
+      <Registros garagem={garagem} onSalvar={salvar} onCorrigir={corrigir} />
 
       <Backup garagem={garagem} onSalvar={salvar} />
 

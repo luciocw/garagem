@@ -51,7 +51,7 @@ describe('cálculos', () => {
     const g: Garagem = {
       ...exemplo(),
       ultimoBackup: '2026-10-01T10:00:00.000Z',
-      contas: [{ id: 'c1', ordem: 1, item: 'Seguro', vencimento: '2026-12-01', valor: 300, pago: false, obs: '' }],
+      contas: [{ id: 'c1', ordem: 1, item: 'Seguro', vencimento: '2026-12-01', valor: 300, pago: false, obs: '', repete: false, origem: null }],
       anotacoes: [{ id: 'n1', texto: 'Barulho no porta-malas', data: '2026-11-30', resolvido: false }],
     };
     const lista = pendencias(g, situacoes(g, '2026-12-04'), '2026-12-04');

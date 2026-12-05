@@ -1,5 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { baixarBackup, compartilharBackup, lerArquivoBackup } from '../backup';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { apagarCopia, lerCopia, listarCopias, type CopiaSeguranca } from '../armazenamento';
+import { baixarBackup, baixarJson, compartilharBackup, lerArquivoBackup } from '../backup';
+import { dataLocalDe } from '../datas';
 import { fmtData } from '../formato';
 import type { Garagem } from '../types';
 
@@ -13,15 +16,34 @@ type Aviso = { tipo: 'ok' | 'erro'; texto: string } | null;
 export const Backup = ({ garagem, onSalvar }: Props) => {
   const entrada = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
+  const cliente = useQueryClient();
+  const copias = useQuery({ queryKey: ['copias'], queryFn: listarCopias }).data ?? [];
 
-  const registrarBackup = () => onSalvar((g) => ({ ...g, ultimoBackup: new Date().toISOString() }));
+  const baixarCopia = async (c: CopiaSeguranca) => {
+    baixarJson(await lerCopia(c.chave), `garagem-copia-${dataLocalDe(c.feitaEm)}.json`);
+  };
+
+  const descartarCopia = async (c: CopiaSeguranca) => {
+    if (!window.confirm('Apagar esta cópia de segurança? Baixe antes se quiser guardar.')) return;
+    await apagarCopia(c.chave);
+    await cliente.invalidateQueries({ queryKey: ['copias'] });
+  };
 
   const exportar = async () => {
-    const marcado: Garagem = { ...garagem, ultimoBackup: new Date().toISOString() };
-    const compartilhou = await compartilharBackup(marcado);
-    if (!compartilhou) baixarBackup(marcado);
-    await registrarBackup();
-    setAviso({ tipo: 'ok', texto: 'Backup gerado. Guarde o arquivo num lugar seguro (Drive, iCloud, e-mail para você).' });
+    const agora = new Date().toISOString();
+    const marcado: Garagem = { ...garagem, ultimoBackup: agora };
+    const resultado = await compartilharBackup(marcado);
+    if (resultado === 'cancelado') {
+      setAviso({ tipo: 'erro', texto: 'Backup cancelado. Nada foi salvo.' });
+      return;
+    }
+    if (resultado === 'indisponivel') baixarBackup(marcado);
+    const ok = await onSalvar((g) => ({ ...g, ultimoBackup: agora }));
+    setAviso(
+      ok
+        ? { tipo: 'ok', texto: 'Backup gerado. Guarde o arquivo num lugar seguro (Drive, iCloud, e-mail para você).' }
+        : { tipo: 'erro', texto: 'O arquivo foi gerado, mas não deu para registrar a data do backup.' },
+    );
   };
 
   const importar = async (ev: ChangeEvent<HTMLInputElement>) => {
@@ -43,7 +65,7 @@ export const Backup = ({ garagem, onSalvar }: Props) => {
     <section className="cartao" id="backup">
       <div className="cabeca">
         <h2>Seus dados</h2>
-        <span className="suave">{garagem.ultimoBackup ? `Último backup: ${fmtData(garagem.ultimoBackup.slice(0, 10))}` : 'Nenhum backup ainda'}</span>
+        <span className="suave">{garagem.ultimoBackup ? `Último backup: ${fmtData(dataLocalDe(garagem.ultimoBackup))}` : 'Nenhum backup ainda'}</span>
       </div>
       <p className="suave">
         Tudo fica guardado só neste aparelho. Faça um backup de vez em quando: se trocar de celular ou limpar o navegador, é com ele que você recupera.
@@ -54,6 +76,24 @@ export const Backup = ({ garagem, onSalvar }: Props) => {
         <input ref={entrada} type="file" accept="application/json,.json" hidden onChange={(ev) => void importar(ev)} />
       </div>
       {aviso ? <p className={aviso.tipo === 'erro' ? 'nao-salvo' : 'suave'}>{aviso.texto}</p> : null}
+      {copias.length > 0 ? (
+        <div className="sem-historico">
+          <p className="suave">
+            Alguns registros estavam com problema e ficaram de fora. Uma cópia de como os dados estavam foi guardada:
+          </p>
+          <ul className="lista">
+            {copias.map((c) => (
+              <li key={c.chave}>
+                <span>Cópia de {fmtData(dataLocalDe(c.feitaEm))}</span>
+                <span className="lista-direita">
+                  <button className="mini" type="button" onClick={() => void baixarCopia(c)}>Baixar</button>
+                  <button className="mini" type="button" onClick={() => void descartarCopia(c)}>Apagar</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 };
