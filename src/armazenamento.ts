@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval';
+import { del, get, keys, set } from 'idb-keyval';
 import { garagemVazia } from './catalogo';
 import { lerGaragem } from './validacao';
 import type { Garagem } from './types';
@@ -33,6 +33,23 @@ export const carregarGaragem = async (): Promise<Garagem> => {
 
 /** O conteúdo bruto salvo no aparelho, sem validação (para baixar quando não dá para abrir). */
 export const lerDadosBrutos = (): Promise<unknown> => get(CHAVE);
+
+export interface CopiaSeguranca {
+  chave: string;
+  /** Quando a cópia foi feita (ISO). */
+  feitaEm: string;
+}
+
+/** Cópias guardadas quando os dados do aparelho tinham registros fora do formato. */
+export const listarCopias = async (): Promise<CopiaSeguranca[]> =>
+  (await keys())
+    .filter((k): k is string => typeof k === 'string' && k.startsWith(PREFIXO_COPIA))
+    .map((chave) => ({ chave, feitaEm: chave.slice(PREFIXO_COPIA.length) }))
+    .sort((a, b) => b.feitaEm.localeCompare(a.feitaEm));
+
+export const lerCopia = (chave: string): Promise<unknown> => get(chave);
+
+export const apagarCopia = (chave: string): Promise<void> => del(chave);
 
 export const salvarGaragem = async (g: Garagem): Promise<Garagem> => {
   await set(CHAVE, g);

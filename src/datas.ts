@@ -20,4 +20,17 @@ export const somaMeses = (iso: string, meses: number): number => {
 export const diasEntre = (deIso: string, ateIso: string): number =>
   Math.round((isoParaMs(ateIso) - isoParaMs(deIso)) / DIA_MS);
 
-export const isIsoData = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(isoParaMs(v));
+/** Aceita só datas que existem (2026-02-31, por exemplo, é recusada). */
+export const isIsoData = (v: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const ms = isoParaMs(v);
+  return !Number.isNaN(ms) && msParaIso(ms) === v;
+};
+
+export const somaMesesIso = (iso: string, meses: number): string => msParaIso(somaMeses(iso, meses));
+
+/** Data local (AAAA-MM-DD) de um instante salvo em ISO; usa os 10 primeiros caracteres se não der para ler. */
+export const dataLocalDe = (instante: string): string => {
+  const ms = Date.parse(instante);
+  return Number.isNaN(ms) ? instante.slice(0, 10) : hojeIso(new Date(ms));
+};

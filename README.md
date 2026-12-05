@@ -13,9 +13,10 @@ Funciona no celular como um app instalado, inclusive sem internet. **Os dados fi
 - **Pendências no topo:** itens de manutenção vencidos ou perto de vencer, contas a pagar, anotações para a revisão e um lembrete quando o último backup está velho.
 - **Registro rápido:** quatro atalhos para anotar a quilometragem, um abastecimento, um serviço feito (com quanto custou) ou uma observação para o mecânico.
 - **Desgaste:** uma barra por item mostrando quanto do intervalo de troca já foi usado, do mais gasto para o menos gasto.
-- **Custos:** quanto o carro custou nos últimos 12 meses (manutenção + combustível) e o custo por km.
+- **Custos:** quanto o carro custou nos últimos 12 meses (manutenção + combustível) e o custo por km rodado no mesmo período.
 - **Combustível:** consumo em km/l e preço por litro a partir dos tanques cheios registrados.
-- **Contas:** IPVA, licenciamento, seguro ou o que mais precisar, com vencimento e status.
+- **Contas:** IPVA, licenciamento, seguro ou o que mais precisar, com vencimento e status. Marque **Repete todo ano** e, ao pagar, a conta do ano seguinte já é criada.
+- **Registros:** lista de tudo o que foi anotado (km, tanques, serviços e notas), com **Corrigir** e **Apagar**. Notas resolvidas podem ser reabertas.
 - **Backup:** exporta e importa todos os dados num arquivo JSON.
 
 ## Privacidade
@@ -44,20 +45,24 @@ Os arquivos de backup (`garagem-backup-*.json`) estão no `.gitignore` para não
 
 Com duas leituras de km separadas por pelo menos 30 dias, o app calcula sua média por mês e passa a prever a data das trocas por km.
 
+Se uma quilometragem parecer errada (menor que uma anterior, maior que uma posterior ou alta demais para os dias que passaram), o app pergunta antes de salvar. Se algo passar mesmo assim, corrija em **Registros**.
+
 ### Backup
 
 Em **Seus dados**, use **Exportar backup** e guarde o arquivo no Drive, no iCloud ou num e-mail para você mesmo. Para trocar de celular ou recuperar os dados, use **Importar backup**. Importar substitui tudo o que está no aparelho.
 
 O app avisa quando o último backup tem mais de 30 dias.
 
-Se algum registro salvo no aparelho estiver num formato inesperado, o app abre com os registros que estão bons e guarda uma cópia intacta do que estava salvo. Ele nunca troca seus dados por uma garagem vazia. Se nada puder ser lido, aparece uma tela com o botão **Baixar dados salvos**.
+Se algum registro salvo no aparelho estiver num formato inesperado, o app abre com os registros que estão bons e guarda uma cópia intacta do que estava salvo. Ele nunca troca seus dados por uma garagem vazia. Se nada puder ser lido, aparece uma tela com o botão **Baixar dados salvos**. As cópias guardadas aparecem em **Seus dados**, para baixar ou apagar.
+
+Se você cancelar a janela de compartilhar ao exportar, nada é baixado e o lembrete de backup continua.
 
 Registrar um serviço com data antiga (para completar o histórico) não muda a "última troca" do item: ela só é atualizada quando o registro é o mais recente.
 
 ## Como os prazos são calculados
 
 - Cada item vence pelo que vier primeiro: a quilometragem ou o tempo desde a última troca.
-- Vira pendência quando vence ou faltam até **1.500 km** ou **45 dias**.
+- Vira pendência quando vence ou faltam até **1.500 km** ou **45 dias**. Contas também só aparecem nas pendências a partir de 45 dias do vencimento (ou se não tiverem data).
 - A data prevista dos itens por km usa a média de km por mês, calculada a partir das quilometragens registradas.
 - Os intervalos vêm do plano de manutenção Toyota para o RAV4 2.0 CVT (revisão a cada 10 mil km ou 12 meses). Pneus (45 mil km ou 5 anos) e bateria (3 anos) são referências gerais.
 
@@ -92,7 +97,8 @@ src/
   componentes/       blocos da tela (pendências, registrar, desgaste, custos…)
   calculos.ts        prazos, pendências, custos e consumo (funções puras)
   catalogo.ts        itens de manutenção e intervalos
-  registros.ts       registro de serviços no histórico
+  registros.ts       registrar, corrigir e apagar registros; contas; conferência do km
+  fila.ts            salvamentos um de cada vez
   validacao.ts       leitura segura do backup e dos dados salvos
   armazenamento.ts   leitura e gravação no IndexedDB
   backup.ts          exportar e importar o arquivo JSON
@@ -104,8 +110,10 @@ src/
 ```bash
 npm install
 npm run dev     # servidor local em http://localhost:5173/garagem/
-npm test        # testes dos cálculos e da leitura do backup
+npm test        # testes dos cálculos, registros, contas e leitura do backup
 npm run build   # gera a pasta dist/
 ```
 
-Cada push na `main` roda os testes, gera o build e publica no GitHub Pages ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). Na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**.
+Cada pull request roda os testes, o build e o `npm audit` ([`.github/workflows/testes.yml`](.github/workflows/testes.yml)). Cada push na `main` roda os testes, gera o build e publica no GitHub Pages ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+
+O `package.json` tem `overrides` que forçam versões corrigidas de `glob` e `minimatch` usadas pelo `vite-plugin-pwa` no build. Dá para tirar quando o plugin atualizar essas dependências. Na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**.
