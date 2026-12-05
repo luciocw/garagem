@@ -4,17 +4,19 @@ import type { Garagem } from './types';
 
 export const nomeArquivoBackup = (agora: Date = new Date()): string => `garagem-backup-${hojeIso(agora)}.json`;
 
-export const baixarBackup = (g: Garagem): void => {
-  const blob = new Blob([JSON.stringify(g, null, 2)], { type: 'application/json' });
+export const baixarJson = (conteudo: unknown, nomeArquivo: string): void => {
+  const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = nomeArquivoBackup();
+  link.download = nomeArquivo;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+export const baixarBackup = (g: Garagem): void => baixarJson(g, nomeArquivoBackup());
 
 export const compartilharBackup = async (g: Garagem): Promise<boolean> => {
   const arquivo = new File([JSON.stringify(g, null, 2)], nomeArquivoBackup(), { type: 'application/json' });

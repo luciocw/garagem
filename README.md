@@ -50,6 +50,10 @@ Em **Seus dados**, use **Exportar backup** e guarde o arquivo no Drive, no iClou
 
 O app avisa quando o último backup tem mais de 30 dias.
 
+Se algum registro salvo no aparelho estiver num formato inesperado, o app abre com os registros que estão bons e guarda uma cópia intacta do que estava salvo. Ele nunca troca seus dados por uma garagem vazia. Se nada puder ser lido, aparece uma tela com o botão **Baixar dados salvos**.
+
+Registrar um serviço com data antiga (para completar o histórico) não muda a "última troca" do item: ela só é atualizada quando o registro é o mais recente.
+
 ## Como os prazos são calculados
 
 - Cada item vence pelo que vier primeiro: a quilometragem ou o tempo desde a última troca.
@@ -88,6 +92,7 @@ src/
   componentes/       blocos da tela (pendências, registrar, desgaste, custos…)
   calculos.ts        prazos, pendências, custos e consumo (funções puras)
   catalogo.ts        itens de manutenção e intervalos
+  registros.ts       registro de serviços no histórico
   validacao.ts       leitura segura do backup e dos dados salvos
   armazenamento.ts   leitura e gravação no IndexedDB
   backup.ts          exportar e importar o arquivo JSON
