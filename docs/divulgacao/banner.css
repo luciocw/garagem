@@ -1,0 +1,39 @@
+@font-face { font-family: 'Saira'; font-weight: 100 900; font-stretch: 50% 125%;
+  src: url('saira-latin.woff2') format('woff2'), url('https://fonts.gstatic.com/s/saira/v23/memwYa2wxmKQyNknTZM.woff2') format('woff2'); }
+:root { --verde: #1f4d35; --verde-2: #2a6146; --linha: #3b7556; --claro: #f2f5ef; --suave: #bfd8c8; --texto2: #d6e6dc; --laranja: #d9531e; }
+* { margin: 0; box-sizing: border-box; }
+html, body { background: var(--verde); }
+body { font-family: 'Saira', sans-serif; color: var(--claro); -webkit-font-smoothing: antialiased; }
+.banner { position: relative; overflow: hidden; background: var(--verde); }
+.banner svg.gauge { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arco { fill: none; stroke: #245840; stroke-width: 22; stroke-linecap: round; }
+.marca { stroke: #2b6347; stroke-width: 5; stroke-linecap: round; }
+.marca.maior { stroke: #3a7556; stroke-width: 8; }
+.ponteiro { stroke: var(--laranja); stroke-width: 16; stroke-linecap: round; }
+.eixo { fill: var(--claro); }
+.texto { position: absolute; display: flex; flex-direction: column; }
+.nome { font-stretch: 125%; font-weight: 800; letter-spacing: -0.01em; line-height: 0.9; }
+.frase { font-weight: 500; color: var(--texto2); line-height: 1.18; text-wrap: balance; }
+.apoio { font-weight: 400; color: var(--suave); line-height: 1.35; text-wrap: pretty; }
+.url { font-stretch: 112%; font-weight: 650; color: var(--claro); }
+.celular { position: absolute; border-radius: 44px; overflow: hidden; border: 10px solid #163a28;
+  box-shadow: 0 30px 60px rgba(8, 28, 18, 0.45); background: #eef0ea; }
+.celular img { display: block; width: 100%; }
+
+/* 1280 x 640 */
+.largo { width: 1280px; height: 640px; }
+.largo .texto { left: 84px; top: 92px; width: 640px; gap: 26px; }
+.largo .nome { font-size: 118px; }
+.largo .frase { font-size: 38px; max-width: 15.5em; }
+.largo .apoio { font-size: 23px; max-width: 26em; }
+.largo .url { font-size: 26px; margin-top: 6px; }
+.largo .celular { right: 92px; top: 64px; width: 330px; height: 660px; transform: none; }
+
+/* 1080 x 1080 */
+.quadrado { width: 1080px; height: 1080px; }
+.quadrado .texto { left: 84px; top: 96px; width: 912px; gap: 30px; }
+.quadrado .nome { font-size: 150px; }
+.quadrado .frase { font-size: 48px; max-width: 15em; }
+.quadrado .apoio { font-size: 27px; max-width: 18em; }
+.quadrado .url { font-size: 30px; margin-top: 4px; }
+.quadrado .celular { right: 84px; top: 560px; width: 380px; height: 600px; }
