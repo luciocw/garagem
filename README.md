@@ -1,12 +1,14 @@
 # Garagem
 
+<p align="center"><img src="docs/divulgacao/banner-1280x640.png" alt="Banner do Garagem: o que vence, quanto custa e o que levar na próxima revisão do seu carro"></p>
+
 Um app simples para fazer o controle básico de um carro: o que está vencendo, quanto ele custa e o que levar na próxima revisão.
 
 Funciona no celular como um app instalado, inclusive sem internet. **Os dados ficam só no aparelho.**
 
 <p align="center"><img src="docs/tela.png" width="320" alt="Tela principal do app com pendências, atalhos e barras de desgaste"></p>
 
-> A imagem usa dados de exemplo.
+> As imagens usam dados de exemplo.
 
 ## O que ele faz
 
@@ -104,6 +106,17 @@ src/
   backup.ts          exportar e importar o arquivo JSON
   dados.ts           hooks do React Query
 ```
+
+## Divulgação
+
+Banners prontos para postar, em [`docs/divulgacao/`](docs/divulgacao/):
+
+| Arquivo | Tamanho | Onde usar |
+|---|---|---|
+| [`banner-1280x640.png`](docs/divulgacao/banner-1280x640.png) | 1280×640 | Prévia do repositório no GitHub, X, LinkedIn, WhatsApp |
+| [`banner-1080x1080.png`](docs/divulgacao/banner-1080x1080.png) | 1080×1080 | Instagram e feeds quadrados |
+
+Para mudar o texto, edite os arquivos `banner-*.html` e gere as imagens de novo com `node scripts/banner.cjs` (precisa do Playwright).
 
 ## Desenvolvimento
 
